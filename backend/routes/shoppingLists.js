@@ -1,4 +1,4 @@
-const express = require('express');
+import express from "express";
 
 const router = express.Router();
 
@@ -53,4 +53,4 @@ router.post('/:id/add-recipe/:recipeId', async (req, res) => {
   res.status(501).json({ message: 'Non implémenté' });
 });
 
-module.exports = router;
+export default router;
