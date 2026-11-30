@@ -12,9 +12,19 @@
   margin: 1rem 0;
 }
 
-.sl-form input {
+.sl-form input,
+.sl-form select {
   flex: 1;
   padding: 0.4rem 0.6rem;
+}
+
+.sl-form input[type="number"] {
+  flex: 0 0 6rem;
+}
+
+.sl-title {
+  font-size: 1.4rem;
+  font-weight: 600;
 }
 
 .sl-list {
@@ -28,6 +38,19 @@
   align-items: center;
   padding: 0.5rem 0;
   border-bottom: 1px solid var(--border);
+}
+
+.sl-list label {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  cursor: pointer;
+}
+
+/* Article acheté : rayé et grisé */
+.sl-checked label {
+  text-decoration: line-through;
+  opacity: 0.5;
 }
 
 .sl-danger {
