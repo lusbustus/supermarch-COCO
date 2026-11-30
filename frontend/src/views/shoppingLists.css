@@ -1,0 +1,24 @@
+/* Mise en page des pages listes de courses */
+.sl-page {
+  max-width: 640px;
+  margin: 2rem auto;
+  padding: 0 1rem;
+  text-align: left;
+}
+
+.sl-list {
+  list-style: none;
+  padding: 0;
+}
+
+.sl-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.sl-error {
+  color: #d33;
+}
