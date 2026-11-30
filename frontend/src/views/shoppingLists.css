@@ -12,9 +12,19 @@
   margin: 1rem 0;
 }
 
-.sl-form input {
+.sl-form input,
+.sl-form select {
   flex: 1;
   padding: 0.4rem 0.6rem;
+}
+
+.sl-form input[type="number"] {
+  flex: 0 0 6rem;
+}
+
+.sl-title {
+  font-size: 1.4rem;
+  font-weight: 600;
 }
 
 .sl-list {
