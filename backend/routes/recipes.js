@@ -74,4 +74,116 @@ router.get("/:id", async (req, res) => {
   res.json(toJSON(recipe, req.user));
 });
 
+// ----- Écriture -----
+
+const MAX_INGREDIENTS = 50;
+
+function cleanText(value) {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+// Valide le corps de la requête et ne garde QUE les champs autorisés.
+// userId n'est jamais lu depuis le body : il vient toujours du token (req.user.id),
+// sinon n'importe qui pourrait créer ou réattribuer une recette au nom d'un autre.
+function parseRecipe(body = {}) {
+  const title = cleanText(body.title);
+  const description = cleanText(body.description);
+  const instructions = cleanText(body.instructions);
+
+  if (!title || title.length > 100) return { error: "Le titre est obligatoire (100 caractères max)" };
+  if (description.length > 1000) return { error: "La description fait 1000 caractères max" };
+  if (!instructions || instructions.length > 10000) return { error: "Les instructions sont obligatoires (10 000 caractères max)" };
+  if (!Array.isArray(body.ingredients) || body.ingredients.length === 0) return { error: "Ajoute au moins un ingrédient" };
+  if (body.ingredients.length > MAX_INGREDIENTS) return { error: `${MAX_INGREDIENTS} ingrédients maximum` };
+
+  const ingredients = [];
+  const seen = new Set();
+  for (const line of body.ingredients) {
+    const ingredientId = line?.ingredientId;
+    const quantity = Number(line?.quantity);
+    if (typeof ingredientId !== "string" || !ingredientId) return { error: "Ingrédient invalide" };
+    if (seen.has(ingredientId)) return { error: "Un ingrédient apparaît deux fois" };
+    if (!(quantity > 0) || quantity > 100000) return { error: "Chaque quantité doit être un nombre positif" };
+    seen.add(ingredientId);
+    ingredients.push({ ingredientId, quantity });
+  }
+
+  return {
+    data: { title, description: description || null, instructions, isPublic: body.isPublic === true },
+    ingredients,
+  };
+}
+
+// Vérifie que tous les ingrédients envoyés existent bien dans le catalogue
+async function allIngredientsExist(ingredients) {
+  const ids = ingredients.map((line) => line.ingredientId);
+  const count = await Ingredient.count({ where: { id: ids } });
+  return count === ids.length;
+}
+
+// Créer une recette (elle appartient toujours à l'utilisateur connecté)
+router.post("/", async (req, res) => {
+  const { data, ingredients, error } = parseRecipe(req.body);
+  if (error) return res.status(400).json({ message: error });
+  if (!(await allIngredientsExist(ingredients))) return res.status(400).json({ message: "Ingrédient introuvable" });
+
+  // Transaction : soit la recette ET ses ingrédients sont enregistrés, soit rien du tout
+  const recipe = await connection.transaction(async (transaction) => {
+    const created = await Recipe.create({ ...data, userId: req.user.id }, { transaction });
+    await RecipeIngredient.bulkCreate(
+      ingredients.map((line) => ({ ...line, recipeId: created.id })),
+      { transaction },
+    );
+    return created;
+  });
+
+  res.status(201).json(toJSON(await findFull(recipe.id), req.user));
+});
+
+// Cherche une recette à modifier / supprimer et renvoie l'erreur adaptée si ce n'est pas permis
+//   - privée et pas à moi : 404 (on ne révèle pas son existence)
+//   - publique mais pas à moi : 403 Forbidden
+async function findEditable(req, res) {
+  const recipe = await Recipe.findByPk(req.params.id);
+  if (!recipe || !canSee(recipe, req.user)) {
+    res.status(404).json({ message: "Recette introuvable" });
+    return null;
+  }
+  if (!canEdit(recipe, req.user)) {
+    res.status(403).json({ message: "Tu ne peux modifier que tes propres recettes" });
+    return null;
+  }
+  return recipe;
+}
+
+// Modifier une recette (remplace le titre, le texte, la visibilité et la liste d'ingrédients)
+router.put("/:id", async (req, res) => {
+  const recipe = await findEditable(req, res);
+  if (!recipe) return;
+
+  const { data, ingredients, error } = parseRecipe(req.body);
+  if (error) return res.status(400).json({ message: error });
+  if (!(await allIngredientsExist(ingredients))) return res.status(400).json({ message: "Ingrédient introuvable" });
+
+  await connection.transaction(async (transaction) => {
+    await recipe.update(data, { transaction });
+    await RecipeIngredient.destroy({ where: { recipeId: recipe.id }, transaction });
+    await RecipeIngredient.bulkCreate(
+      ingredients.map((line) => ({ ...line, recipeId: recipe.id })),
+      { transaction },
+    );
+  });
+
+  res.json(toJSON(await findFull(recipe.id), req.user));
+});
+
+// Supprimer une recette (ses lignes d'ingrédients sont supprimées avec)
+router.delete("/:id", async (req, res) => {
+  const recipe = await findEditable(req, res);
+  if (!recipe) return;
+
+  await recipe.destroy();
+  res.status(204).end();
+});
+
 export default router;
