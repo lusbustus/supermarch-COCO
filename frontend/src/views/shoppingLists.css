@@ -6,6 +6,17 @@
   text-align: left;
 }
 
+.sl-form {
+  display: flex;
+  gap: 0.5rem;
+  margin: 1rem 0;
+}
+
+.sl-form input {
+  flex: 1;
+  padding: 0.4rem 0.6rem;
+}
+
 .sl-list {
   list-style: none;
   padding: 0;
@@ -17,6 +28,10 @@
   align-items: center;
   padding: 0.5rem 0;
   border-bottom: 1px solid var(--border);
+}
+
+.sl-danger {
+  color: #d33;
 }
 
 .sl-error {
