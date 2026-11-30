@@ -14,3 +14,9 @@ api.interceptors.request.use((config) => {
 export const getMyLists = () => api.get("/shopping-lists").then((r) => r.data);
 export const createList = (name) => api.post("/shopping-lists", { name }).then((r) => r.data);
 export const deleteList = (id) => api.delete(`/shopping-lists/${id}`);
+export const getList = (id) => api.get(`/shopping-lists/${id}`).then((r) => r.data);
+
+// ----- Articles -----
+
+export const updateItem = (itemId, changes) =>
+  api.patch(`/shopping-lists/items/${itemId}`, changes).then((r) => r.data);
