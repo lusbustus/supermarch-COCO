@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { getRecipe, deleteRecipe, errorMessage } from "../api/recipes.js";
+import AddRecipeToList from "../components/AddRecipeToList.jsx";
 import "./recipes.css";
 
 export default function RecipeDetail() {
@@ -60,7 +61,7 @@ export default function RecipeDetail() {
         ))}
       </ul>
 
-      {/* Emplacement du bouton « Ajouter les ingrédients à ma liste » (Dev 3) : il reçoit recipe.id */}
+      <AddRecipeToList recipeId={recipe.id} />
 
       <h2>Préparation</h2>
       {/* Affiché comme du texte : React échappe le contenu, pas de risque d'injection de HTML (XSS) */}

@@ -60,3 +60,12 @@
 .sl-error {
   color: #d33;
 }
+
+/* Bouton d'import sur la page d'une recette */
+.sl-import {
+  margin: 1rem 0;
+}
+
+.sl-success {
+  color: #2a9d55;
+}
