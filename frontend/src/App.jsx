@@ -2,6 +2,8 @@ import { BrowserRouter, Routes, Route, Navigate, Link } from "react-router-dom";
 import { useAuth } from "./context/AuthContext";
 import LoginPage from "./pages/login";
 import IngredientsPage from "./pages/IngredientsPage";
+import ShoppingLists from "./views/ShoppingLists";
+import ShoppingListDetail from "./views/ShoppingListDetail";
 
 const Placeholder = ({ title }) => (
     <div style={{ padding: "30px" }}>
@@ -40,8 +42,8 @@ export default function App() {
                 <Route path="/recipes/:id" element={token ? <Placeholder title="Détail de la recette" /> : <Navigate to="/login" />} />
 
                 {/* Routes Listes de courses */}
-                <Route path="/shopping-lists" element={token ? <Placeholder title="Mes listes de courses" /> : <Navigate to="/login" />} />
-                <Route path="/shopping-lists/:id" element={token ? <Placeholder title="Détail de la liste" /> : <Navigate to="/login" />} />
+                <Route path="/shopping-lists" element={token ? <ShoppingLists /> : <Navigate to="/login" />} />
+                <Route path="/shopping-lists/:id" element={token ? <ShoppingListDetail /> : <Navigate to="/login" />} />
 
                 <Route path="*" element={<Navigate to={token ? "/ingredients" : "/login"} />} />
             </Routes>
