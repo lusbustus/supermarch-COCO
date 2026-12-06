@@ -24,3 +24,8 @@
 .ingredient-row { display: flex; gap: 0.5rem; align-items: center; }
 .ingredient-row select { flex: 1; }
 .ingredient-row input { width: 100px; }
+.admin-stats { border: 1px solid #d9c27a; background: #fdf8e7; border-radius: 8px; padding: 0.8rem 1rem; margin: 1rem 0; }
+.admin-stats h2 { margin: 0 0 0.4rem; font-size: 1.1rem; }
+.admin-stats table { border-collapse: collapse; margin-top: 0.5rem; }
+.admin-stats th, .admin-stats td { border-bottom: 1px solid #e6dcb8; padding: 0.25rem 1rem 0.25rem 0; text-align: left; }
+.badge-moderation { background: #fdf0c8; color: #7a5a00; }

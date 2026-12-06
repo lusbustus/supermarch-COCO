@@ -64,6 +64,32 @@ router.get("/", async (req, res) => {
   res.json(recipes.map((recipe) => toJSON(recipe, req.user)));
 });
 
+// Statistiques globales sur les recettes : réservé aux admins (supervision des données)
+// Placée AVANT "/:id", sinon Express prendrait "stats" pour un id de recette
+router.get("/stats", async (req, res) => {
+  if (!isAdmin(req.user)) {
+    return res.status(403).json({ message: "Réservé aux administrateurs" });
+  }
+
+  const recipes = await Recipe.findAll({ attributes: ["isPublic", "userId"], include: AUTHOR });
+
+  const byAuthor = {};
+  for (const recipe of recipes) {
+    const username = recipe.author?.username ?? "inconnu";
+    byAuthor[username] ??= { username, total: 0, public: 0 };
+    byAuthor[username].total += 1;
+    if (recipe.isPublic) byAuthor[username].public += 1;
+  }
+
+  const publicCount = recipes.filter((recipe) => recipe.isPublic).length;
+  res.json({
+    total: recipes.length,
+    public: publicCount,
+    private: recipes.length - publicCount,
+    byAuthor: Object.values(byAuthor).sort((a, b) => b.total - a.total),
+  });
+});
+
 // Récupérer une recette
 // Si elle est privée et pas à moi : 404 (et pas 403), pour ne même pas révéler qu'elle existe
 router.get("/:id", async (req, res) => {

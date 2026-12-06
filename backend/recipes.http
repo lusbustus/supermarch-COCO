@@ -1,0 +1,104 @@
+# Scénarios de test de l'API Recettes (extension VS Code "REST Client")
+# Prérequis : base lancée (docker compose up -d), "npm run migrate" puis "npm run dev"
+# Cliquer sur "Send Request" au-dessus de chaque requête, dans l'ordre.
+
+@baseUrl = http://localhost:3000/api
+# Route de connexion de Dev 1 : à adapter si elle s'appelle autrement (ex : /auth/login)
+@loginUrl = {{baseUrl}}/login
+
+### 1. Connexion du compte "user"
+# @name loginUser
+POST {{loginUrl}}
+Content-Type: application/json
+
+{ "username": "user", "password": "password123" }
+
+### 2. Connexion du compte "admin"
+# @name loginAdmin
+POST {{loginUrl}}
+Content-Type: application/json
+
+{ "username": "admin", "password": "password123" }
+
+###
+@tokenUser = {{loginUser.response.body.token}}
+@tokenAdmin = {{loginAdmin.response.body.token}}
+
+### 3. Sans token -> 401
+GET {{baseUrl}}/recipes
+
+### 4. "user" : les recettes publiques + les siennes (pas le "Flan de l'admin")
+# @name listUser
+GET {{baseUrl}}/recipes
+Authorization: Bearer {{tokenUser}}
+
+### 5. "admin" : toutes les recettes, y compris les privées des autres
+# @name listAdmin
+GET {{baseUrl}}/recipes
+Authorization: Bearer {{tokenAdmin}}
+
+### 6. Filtre : uniquement mes recettes
+GET {{baseUrl}}/recipes?scope=mine
+Authorization: Bearer {{tokenUser}}
+
+### 7. "admin" lit sa propre recette privée -> 200
+# (la recette en position 0 de la liste admin est la plus récente : "Flan de l'admin")
+GET {{baseUrl}}/recipes/{{listAdmin.response.body.$[0].id}}
+Authorization: Bearer {{tokenAdmin}}
+
+### 8. "user" essaie de lire la recette privée de l'admin -> 404 (on ne révèle pas qu'elle existe)
+GET {{baseUrl}}/recipes/{{listAdmin.response.body.$[0].id}}
+Authorization: Bearer {{tokenUser}}
+
+### 9. "user" essaie de supprimer la recette privée de l'admin -> 404
+DELETE {{baseUrl}}/recipes/{{listAdmin.response.body.$[0].id}}
+Authorization: Bearer {{tokenUser}}
+
+### 10. "user" crée une recette : le userId envoyé est ignoré, c'est celui du token qui compte
+# @name created
+POST {{baseUrl}}/recipes
+Authorization: Bearer {{tokenUser}}
+Content-Type: application/json
+
+{
+  "title": "Omelette",
+  "instructions": "Battre les œufs et cuire 3 minutes.",
+  "isPublic": true,
+  "userId": "id-de-quelqu-un-d-autre",
+  "ingredients": [
+    { "ingredientId": "{{listUser.response.body.$[0].ingredients[0].id}}", "quantity": 3 }
+  ]
+}
+
+### 11. Données invalides -> 400
+POST {{baseUrl}}/recipes
+Authorization: Bearer {{tokenUser}}
+Content-Type: application/json
+
+{ "title": "", "instructions": "x", "ingredients": [] }
+
+### 12. "admin" modifie la recette publique de "user" (modération) -> 200
+PUT {{baseUrl}}/recipes/{{created.response.body.id}}
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "title": "Omelette (modérée)",
+  "instructions": "Battre les œufs et cuire 3 minutes.",
+  "isPublic": true,
+  "ingredients": [
+    { "ingredientId": "{{listUser.response.body.$[0].ingredients[0].id}}", "quantity": 3 }
+  ]
+}
+
+### 13. Statistiques : refusées à "user" -> 403
+GET {{baseUrl}}/recipes/stats
+Authorization: Bearer {{tokenUser}}
+
+### 14. Statistiques : autorisées à "admin" -> 200
+GET {{baseUrl}}/recipes/stats
+Authorization: Bearer {{tokenAdmin}}
+
+### 15. "user" supprime sa propre recette -> 204
+DELETE {{baseUrl}}/recipes/{{created.response.body.id}}
+Authorization: Bearer {{tokenUser}}
