@@ -32,6 +32,10 @@ export function deleteRecipe(id) {
   return api.delete(`/recipes/${id}`);
 }
 
+export function getRecipeStats() {
+  return api.get("/recipes/stats").then((res) => res.data);
+}
+
 export function getIngredients() {
   return api.get("/ingredients").then((res) => res.data);
 }

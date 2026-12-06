@@ -2,13 +2,17 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { getRecipe, deleteRecipe, errorMessage } from "../api/recipes.js";
 import AddRecipeToList from "../components/AddRecipeToList.jsx";
+import ConfirmModal from "../components/ConfirmModal.jsx";
+import { useAuth } from "../context/AuthContext.jsx";
 import "./recipes.css";
 
 export default function RecipeDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [recipe, setRecipe] = useState(null);
   const [error, setError] = useState("");
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -19,8 +23,7 @@ export default function RecipeDetail() {
   }, [id]);
 
   async function handleDelete() {
-    // Confirmation provisoire : à remplacer par la ConfirmModal de Dev 1 quand elle sera sur main
-    if (!window.confirm(`Supprimer la recette « ${recipe.title} » ?`)) return;
+    setConfirmOpen(false);
     try {
       await deleteRecipe(recipe.id);
       navigate("/recipes");
@@ -69,12 +72,25 @@ export default function RecipeDetail() {
 
       {/* Les boutons ne s'affichent que si l'API dit que j'ai le droit ;
           même si quelqu'un les fait apparaître, le serveur refusera (403) */}
+      {recipe.canEdit && user?.role === "ADMIN" && recipe.userId !== user.id && (
+        <p className="recipe-meta">
+          <span className="badge badge-moderation">Modération</span> Tu agis en tant qu'admin sur la recette de{" "}
+          {recipe.author?.username ?? "quelqu'un d'autre"}.
+        </p>
+      )}
       {recipe.canEdit && (
         <div className="recipe-actions">
           <Link to={`/recipes/${recipe.id}/edit`} className="btn btn-secondary">Modifier</Link>
-          <button type="button" className="btn btn-danger" onClick={handleDelete}>Supprimer</button>
+          <button type="button" className="btn btn-danger" onClick={() => setConfirmOpen(true)}>Supprimer</button>
         </div>
       )}
+
+      <ConfirmModal
+        open={confirmOpen}
+        message={`Supprimer la recette « ${recipe.title} » ? Cette action est définitive.`}
+        onConfirm={handleDelete}
+        onCancel={() => setConfirmOpen(false)}
+      />
     </div>
   );
 }
