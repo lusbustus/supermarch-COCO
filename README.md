@@ -1,8 +1,14 @@
 # Gestion de Recettes et Listes de Courses
 
-Application Fullstack permettant de gérer des recettes (privées ou publiques), un catalogue global d'ingrédients et des listes de courses personnelles, avec gestion des rôles (`USER` et `ADMIN`).
+## Vidéo de présentation
 
-**Vidéo de démonstration :** _lien à ajouter_
+▶️ **[Voir la vidéo de démonstration sur YouTube](https://youtu.be/KuLxGFwhDrs)**
+
+La vidéo montre le parcours utilisateur, le parcours administrateur, les restrictions d'accès et l'utilisation des composants génériques (`ConfirmModal`, `SearchBar`).
+
+---
+
+Application Fullstack permettant de gérer des recettes (privées ou publiques), un catalogue global d'ingrédients et des listes de courses personnelles, avec gestion des rôles (`USER` et `ADMIN`).
 
 ## Stack technique
 
