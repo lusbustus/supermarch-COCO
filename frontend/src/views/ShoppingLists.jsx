@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getMyLists, createList, deleteList } from "../api/shoppingLists.js";
+import ConfirmModal from "../components/ConfirmModal.jsx";
 import "./shoppingLists.css";
 
 export default function ShoppingLists() {
   const [lists, setLists] = useState([]);
   const [name, setName] = useState("");
   const [error, setError] = useState("");
+  const [listToDelete, setListToDelete] = useState(null);
 
   // Charge mes listes au chargement de la page
   useEffect(() => {
@@ -28,15 +30,15 @@ export default function ShoppingLists() {
     }
   }
 
-  // Supprimer une liste (à remplacer par la ConfirmModal de Dev 1)
-  async function handleDelete(list) {
-    if (!window.confirm(`Supprimer la liste « ${list.name} » ?`)) return;
+  // Supprimer la liste choisie, une fois confirmé dans la modale
+  async function handleDelete() {
     try {
-      await deleteList(list.id);
-      setLists(lists.filter((l) => l.id !== list.id));
+      await deleteList(listToDelete.id);
+      setLists(lists.filter((l) => l.id !== listToDelete.id));
     } catch {
       setError("Impossible de supprimer la liste");
     }
+    setListToDelete(null);
   }
 
   return (
@@ -61,13 +63,20 @@ export default function ShoppingLists() {
           {lists.map((list) => (
             <li key={list.id}>
               <Link to={`/shopping-lists/${list.id}`}>{list.name}</Link>
-              <button className="sl-danger" onClick={() => handleDelete(list)}>
+              <button className="sl-danger" onClick={() => setListToDelete(list)}>
                 Supprimer
               </button>
             </li>
           ))}
         </ul>
       )}
+
+      <ConfirmModal
+        open={listToDelete !== null}
+        message={`Supprimer la liste « ${listToDelete?.name} » ?`}
+        onConfirm={handleDelete}
+        onCancel={() => setListToDelete(null)}
+      />
     </div>
   );
 }

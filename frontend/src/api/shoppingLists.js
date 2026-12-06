@@ -28,3 +28,8 @@ export const deleteItem = (itemId) => api.delete(`/shopping-lists/items/${itemId
 // ----- Catalogue d'ingrédients (route de Dev 1) -----
 
 export const getIngredients = () => api.get("/ingredients").then((r) => r.data);
+
+// ----- Import depuis une recette -----
+
+export const addRecipeToList = (listId, recipeId) =>
+  api.post(`/shopping-lists/${listId}/add-recipe/${recipeId}`).then((r) => r.data);

@@ -2,6 +2,8 @@ import express from "express";
 import ShoppingList from "../models/shoppingList.js";
 import ShoppingListItem from "../models/shoppingListItem.js";
 import Ingredient from "../models/ingredient.js";
+import Recipe from "../models/recipe.js";
+import "../models/recipeIngredient.js";
 
 const router = express.Router();
 
@@ -125,7 +127,30 @@ router.delete("/items/:itemId", async (req, res) => {
 
 // Ajouter tous les ingrédients d'une recette à la liste
 router.post("/:id/add-recipe/:recipeId", async (req, res) => {
-  res.status(501).json({ message: "Non implémenté" });
+  const list = await findMyList(req.params.id, req.user.id);
+  if (!list) return res.status(404).json({ message: "Liste introuvable" });
+
+  // On ne peut importer qu'une recette publique, la sienne, ou n'importe laquelle si on est admin
+  const recipe = await Recipe.findByPk(req.params.recipeId, {
+    include: { model: Ingredient, as: "ingredients" },
+  });
+  const canSee = recipe && (recipe.isPublic || recipe.userId === req.user.id || req.user.role === "ADMIN");
+  if (!canSee) return res.status(404).json({ message: "Recette introuvable" });
+
+  // Pour chaque ingrédient : on additionne s'il est déjà dans la liste, sinon on l'ajoute
+  for (const ingredient of recipe.ingredients) {
+    const quantity = ingredient.RecipeIngredient.quantity;
+    const existing = await ShoppingListItem.findOne({
+      where: { shoppingListId: list.id, ingredientId: ingredient.id },
+    });
+    if (existing) {
+      await existing.update({ quantity: existing.quantity + quantity });
+    } else {
+      await ShoppingListItem.create({ shoppingListId: list.id, ingredientId: ingredient.id, quantity });
+    }
+  }
+
+  res.json({ message: `${recipe.ingredients.length} ingrédient(s) ajouté(s) à la liste` });
 });
 
 export default router;
