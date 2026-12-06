@@ -2,6 +2,8 @@
 
 Application Fullstack permettant de gérer des recettes (privées ou publiques), un catalogue global d'ingrédients et des listes de courses personnelles, avec gestion des rôles (`USER` et `ADMIN`).
 
+**Vidéo de démonstration :** _lien à ajouter_
+
 ## Stack technique
 
 - **Backend :** Node.js, Express, Sequelize, PostgreSQL (Docker), JWT (`jsonwebtoken`), `bcryptjs`
@@ -14,8 +16,8 @@ Application Fullstack permettant de gérer des recettes (privées ou publiques),
 ### 1. Cloner le dépôt
 
 ```bash
-git clone [https://github.com/lusbustus/gestion-recettes-courses.git](https://github.com/lusbustus/gestion-recettes-courses.git)
-cd gestion-recettes-courses
+git clone https://github.com/lusbustus/supermarch-COCO.git
+cd supermarch-COCO
 ```
 
 ### 2. Démarrer la base de données (Docker)
@@ -81,7 +83,7 @@ L'interface React est accessible sur `http://localhost:5173`.
 ## Architecture du projet
 
 ```text
-gestion-recettes-courses/
+supermarch-COCO/
 ├── compose.yml             # Conteneur PostgreSQL
 ├── backend/
 │   ├── middlewares/        # Vérification JWT (check-auth.js) et rôle Admin (check-admin.js)
@@ -92,6 +94,99 @@ gestion-recettes-courses/
 │   └── server.js           # Point d'entrée Express
 └── frontend/
     └── src/
-        ├── components/     # Composants génériques réutilisables
-        └── views/          # Vues principales de l'application
+        ├── api/            # Appels à l'API (Axios + token JWT)
+        ├── components/     # Composants génériques réutilisables (ConfirmModal, SearchBar, ...)
+        ├── context/        # AuthContext : utilisateur connecté et token
+        ├── pages/          # Connexion et catalogue des ingrédients
+        └── views/          # Recettes et listes de courses
 ```
+
+---
+
+## Fonctionnalités
+
+### Utilisateur (`USER`)
+- Inscription / connexion (mot de passe hashé avec bcrypt, token JWT)
+- Consultation du catalogue d'ingrédients
+- Création, modification et suppression de **ses propres recettes**, rendues publiques ou privées
+- Consultation des recettes publiques et de ses recettes privées, avec recherche
+- Gestion de **ses listes de courses** : création, renommage, suppression, ajout / retrait d'articles, articles cochés une fois achetés
+- Import en un clic de tous les ingrédients d'une recette dans une liste de courses (les quantités s'additionnent si l'ingrédient est déjà présent)
+
+### Administrateur (`ADMIN`)
+- Tout ce que peut faire un utilisateur
+- Ajout, modification et suppression des ingrédients du catalogue
+- Modération : accès à toutes les recettes, y compris privées, et possibilité de les modifier ou supprimer
+
+---
+
+## Sécurité et restrictions d'accès
+
+- Toutes les routes (sauf `/api/login` et `/api/register`) sont protégées par le middleware `check-auth` : sans token valide → **401**
+- Les routes d'écriture sur les ingrédients sont protégées par `check-admin` : un `USER` reçoit **403**
+- **Recettes** : une recette privée n'est visible que par son auteur ou un admin (sinon **404**, pour ne pas révéler son existence) ; seul l'auteur ou un admin peut la modifier ou la supprimer (sinon **403**)
+- **Listes de courses** : 100 % privées. Chaque route vérifie que la liste appartient à l'utilisateur connecté (sinon **404**), y compris pour les articles et l'import de recette
+- Côté front, les boutons réservés aux admins (gestion des ingrédients) ne sont affichés que si `role === "ADMIN"`, et les pages protégées redirigent vers `/login` sans token
+
+---
+
+## Routes de l'API
+
+Toutes les routes sont préfixées par `/api`. Le token est envoyé dans l'en-tête `Authorization: Bearer <token>`.
+
+### Authentification
+| Méthode | Route | Description |
+| :--- | :--- | :--- |
+| POST | `/register` | Créer un compte |
+| POST | `/login` | Se connecter (renvoie un token JWT) |
+
+### Ingrédients
+| Méthode | Route | Accès | Description |
+| :--- | :--- | :--- | :--- |
+| GET | `/ingredients` | Connecté | Liste des ingrédients |
+| POST | `/ingredients` | Admin | Ajouter un ingrédient |
+| PUT | `/ingredients/:id` | Admin | Modifier un ingrédient |
+| DELETE | `/ingredients/:id` | Admin | Supprimer un ingrédient |
+
+### Recettes
+| Méthode | Route | Accès | Description |
+| :--- | :--- | :--- | :--- |
+| GET | `/recipes` | Connecté | Recettes publiques + les miennes (toutes pour un admin) |
+| GET | `/recipes/:id` | Auteur, admin ou recette publique | Détail d'une recette avec ses ingrédients |
+| POST | `/recipes` | Connecté | Créer une recette |
+| PUT | `/recipes/:id` | Auteur ou admin | Modifier une recette |
+| DELETE | `/recipes/:id` | Auteur ou admin | Supprimer une recette |
+
+### Listes de courses
+| Méthode | Route | Accès | Description |
+| :--- | :--- | :--- | :--- |
+| GET | `/shopping-lists` | Propriétaire | Mes listes |
+| GET | `/shopping-lists/:id` | Propriétaire | Une liste avec ses articles |
+| POST | `/shopping-lists` | Connecté | Créer une liste |
+| PUT | `/shopping-lists/:id` | Propriétaire | Renommer une liste |
+| DELETE | `/shopping-lists/:id` | Propriétaire | Supprimer une liste et ses articles |
+| POST | `/shopping-lists/:id/items` | Propriétaire | Ajouter un ingrédient à la liste |
+| PATCH | `/shopping-lists/items/:itemId` | Propriétaire | Cocher / décocher un article ou changer sa quantité |
+| DELETE | `/shopping-lists/items/:itemId` | Propriétaire | Retirer un article |
+| POST | `/shopping-lists/:id/add-recipe/:recipeId` | Propriétaire | Ajouter tous les ingrédients d'une recette à la liste |
+
+Des exemples de requêtes sont disponibles dans `backend/request.http` (extension REST Client de VS Code).
+
+---
+
+## Composants génériques réutilisables
+
+- **`ConfirmModal`** : modale de confirmation utilisée pour les suppressions (ingrédients, recettes, listes de courses)
+- **`SearchBar`** : barre de recherche / filtre réutilisable (filtrage des recettes par nom ou ingrédient)
+
+---
+
+## Répartition du travail
+
+Le travail a été découpé verticalement par fonctionnalité : chaque membre a codé ses routes Node.js et ses pages React.
+
+| Membre | Périmètre |
+| :--- | :--- |
+| Tobias | Initialisation du projet, authentification (JWT, rôles), middlewares de sécurité, catalogue des ingrédients, `ConfirmModal`, routeur et page de connexion |
+| Alexandre | Recettes : modèles, routes avec gestion public / privé, `SearchBar`, liste, détail et formulaire de recette |
+| Mattia | Listes de courses : modèles, routes sécurisées, pages Mes listes et Détail d'une liste, import des ingrédients d'une recette dans une liste |
